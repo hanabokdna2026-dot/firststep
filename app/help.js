@@ -12,7 +12,8 @@ import { getDay, morningVerses } from './content.js';
 const mk = (n) => `<b class="mk" aria-hidden="true">${n}</b>`;
 const lines = (...w) => w.map(x => `<i class="ln" style="width:${x}%"></i>`).join('');
 const mini = (html, cls = '') => `<div class="mini ${cls}" aria-hidden="true">${html}</div>`;
-const miniTop = (title, right = '') => `<div class="mini-top"><span>${icon('close', 15)}</span><em>${title}</em><span>${right}</span></div>`;
+const miniTop = (title, right = '') => `<div class="mini-top"><span>${icon('close', 15)}</span>${title.startsWith('<') ? title : `<em>${title}</em>`}<span>${right}</span></div>`;
+const miniTr = (mark = '') => `<div class="mini-tr"><b>새번역</b><i>개역개정</i>${mark}</div>`;
 
 // ------------------------------------------------------------
 // 항목들
@@ -26,12 +27,12 @@ const TOPICS = [
     notes: [['담지 않은 날에는', '그날의 중심 구절을 낮에 보여 드립니다.']],
   },
   {
-    id: 'type', name: '글자 크기와 번역',
+    id: 'type', name: '번역과 글자 크기',
     tile: '<div class="t-ga"><span style="font-size:20px">가</span><span style="font-size:31px">가</span><span style="font-size:46px">가</span></div>',
-    picture: () => `${mini(`${miniTop('읽기', `<b class="ga">가${mk(1)}</b>`)}<div class="mini-body">${lines(90, 76, 84)}</div>`, 'is-short')}
-      <div class="live"><div class="live-n">${mk(2)}</div>${typeControls()}<p class="v-t" style="margin-top:20px" id="live-sample"></p></div>`,
-    steps: ['읽는 화면 오른쪽 위에 있는 \'가\'를 누릅니다.', '번역과 글자 크기를 고릅니다. 지금 이 그림에서 바꾸셔도 앱에 바로 적용됩니다.'],
-    notes: [['한 번 정해 두면', '다음 날에도 그대로 나옵니다.']],
+    picture: () => `${mini(`${miniTop(miniTr(mk(1)), `<b class="ga">가${mk(2)}</b>`)}<div class="mini-body">${lines(90, 76, 84)}</div>`, 'is-short')}
+      <div class="live">${typeControls()}<p class="v-t" style="margin-top:20px" id="live-sample"></p></div>`,
+    steps: ['읽는 화면 맨 위에서 새번역이나 개역개정을 누르면 바로 바뀝니다. 읽던 자리는 그대로입니다.', '글자가 작으면 오른쪽 위에 있는 \'가\'를 눌러 크기를 고릅니다.'],
+    notes: [['지금 바꿔 보기', '위 그림에서 번역과 글자 크기를 바꾸시면 앱에 바로 적용됩니다.'], ['한 번 정해 두면', '다음 날에도 그대로 나옵니다.']],
   },
   {
     id: 'still', name: '머물기',
@@ -52,7 +53,7 @@ const TOPICS = [
   {
     id: 'evening', name: '저녁 요한복음', dark: true,
     tile: '<div class="t-moon"><i></i></div>', sky: 'night',
-    picture: () => mini(`${miniTop('저녁 읽기')}<div class="mini-body"><strong>요한복음 1장</strong>${lines(92, 80, 88, 60)}<div class="mini-amt"><em class="on">3분</em><em>5분</em><em>7분</em><em>10분</em>${mk(1)}</div><div class="mini-btn">여기까지 읽었어요${mk(2)}</div></div>`, 'is-night'),
+    picture: () => mini(`${miniTop(miniTr(), '<b class="ga">가</b>')}<div class="mini-body"><strong>요한복음 1장</strong>${lines(92, 80, 88, 60)}<div class="mini-amt"><em class="on">3분</em><em>5분</em><em>7분</em><em>10분</em>${mk(1)}</div><div class="mini-btn">여기까지 읽었어요${mk(2)}</div></div>`, 'is-night'),
     steps: ['그날 읽을 분량을 고릅니다. 3분이면 여덟 절쯤 됩니다.', '\'여기까지 읽었어요\'를 누르면, 다음 날 그다음 절부터 나옵니다.'],
     notes: [['4과부터', '요한복음을 1장부터 이어 읽습니다. 1과부터 3과까지는 아침 말씀을 떠올리며 하루를 돌아봅니다.'], ['자정이 넘었다면', '하루는 새벽 4시 30분에 바뀝니다. 그 전에 읽으시면 그날 저녁으로 셉니다.']],
   },

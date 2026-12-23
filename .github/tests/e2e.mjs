@@ -283,6 +283,17 @@ try {
   await F.waitForSelector('.verses');
   ok((await F.$$eval('.v-n', a => a.map(x => x.textContent).join())) === '14,15,16,17,18,19,20', '1과 낮 본문에 절 번호가 있음');
   ok((await text(F, '.v.is-kept .v-n')) === '15', '아침에 담은 절이 그 안에서 노랗게 보임');
+  // 번역 단추 — 몇 번을 오가도 바뀌고, 담은 절과 읽던 자리가 그대로 (예전에 한 번 바꾸면 돌아오지 않던 문제)
+  const seen = [];
+  await F.evaluate(() => window.scrollTo(0, 420));
+  const topVerse = () => F.evaluate(() => { const l = document.querySelector('.flow-top').getBoundingClientRect().bottom; return [...document.querySelectorAll('.verses .v')].find(v => v.getBoundingClientRect().bottom > l + 4).querySelector('.v-n').textContent; });
+  const at = await topVerse();
+  for (const tr of ['gaeyeok', 'saebeon', 'gaeyeok', 'saebeon']) {
+    await F.click(`.tr [data-tr="${tr}"]`);
+    const word = tr === 'gaeyeok' ? '전파하여' : '선포하셨다';
+    seen.push(!!await until(async () => (await text(F, '.verses')).includes(word), 4000) && (await topVerse()) === at && (await text(F, '.v.is-kept .v-n')) === '15');
+  }
+  ok(seen.every(Boolean), '번역을 여러 번 오가도 바로 바뀌고 읽던 자리가 그대로', seen.join());
   const fUid = await uidOf(F);
   ok(!!await until(async () => entry(await remote(`users/${fUid}/data/rec-1`), 'keep:1:1') === '15'), '담은 말씀이 계정에 저장됨');
 

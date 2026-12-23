@@ -63,11 +63,11 @@ export function el(html) {
   return t.content.firstElementChild;
 }
 
-/** 위쪽 줄 — 왼쪽 단추(닫기·뒤로), 제목, 오른쪽 단추들 */
-export function topRow({ title = '', left = 'close', leftLabel, right = '' }) {
-  return `<div class="top">
+/** 위쪽 줄 — 왼쪽 단추(닫기·뒤로), 제목(또는 가운데에 넣을 것), 오른쪽 단추들 */
+export function topRow({ title = '', middle = '', left = 'close', leftLabel, right = '' }) {
+  return `<div class="top ${middle ? 'has-middle' : ''}">
     <div class="top-side">${left ? `<button class="ib" data-act="${left}" aria-label="${leftLabel || (left === 'back' ? '뒤로' : '닫기')}">${icon(left)}</button>` : ''}</div>
-    <p class="top-title">${esc(title)}</p>
+    ${middle || `<p class="top-title">${esc(title)}</p>`}
     <div class="top-side top-right">${right}</div>
   </div>`;
 }
@@ -155,14 +155,20 @@ export function toast(message) {
 export function applyTextSize() {
   document.body.setAttribute('data-size', Storage.getTextSize());
 }
-export function typeControls() {
+const TRANSLATIONS = [['saebeon', '새번역'], ['gaeyeok', '개역개정']];
+/** 읽는 화면 맨 위에 늘 보이는 번역 단추 — 누르면 바로 바뀜 */
+export const translationToggle = () => {
+  const tr = Storage.getTranslation();
+  return `<div class="tr" role="group" aria-label="번역">${TRANSLATIONS.map(([id, name]) => `<button data-tr="${id}" aria-pressed="${id === tr}"><span>${name}</span></button>`).join('')}</div>`;
+};
+export function typeControls({ translation = true } = {}) {
   const tr = Storage.getTranslation(), size = Storage.getTextSize();
   return `
-    <h2 class="sheet-title">번역</h2>
+    ${translation ? `<h2 class="sheet-title">번역</h2>
     <div class="pair" role="group" aria-label="번역">
-      ${[['saebeon', '새번역'], ['gaeyeok', '개역개정']].map(([id, name]) => `<button class="pick" data-tr="${id}" aria-pressed="${id === tr}">${name}</button>`).join('')}
-    </div>
-    <h2 class="sheet-title sheet-title-2">글자 크기</h2>
+      ${TRANSLATIONS.map(([id, name]) => `<button class="pick" data-tr="${id}" aria-pressed="${id === tr}">${name}</button>`).join('')}
+    </div>` : ''}
+    <h2 class="sheet-title ${translation ? 'sheet-title-2' : ''}">글자 크기</h2>
     <div class="sizes" role="group" aria-label="글자 크기">
       ${[1, 2, 3, 4, 5].map(n => `<button data-size-pick="${n}" aria-pressed="${n === size}" aria-label="${n}단계">가</button>`).join('')}
     </div>`;
@@ -180,9 +186,9 @@ export function bindTypeControls(root, onChange) {
     if (onChange) onChange('size');
   }));
 }
-export function openTypeSheet(onChange) {
-  const s = openSheet(typeControls() + '<button class="btn" data-close>이대로 읽기</button>', { label: '글자와 번역' });
+export function openTypeSheet({ translation = true } = {}) {
+  const s = openSheet(typeControls({ translation }) + '<button class="btn" data-close>이대로 읽기</button>', { label: translation ? '글자와 번역' : '글자 크기' });
   s.node.classList.add('sheet-light');
-  bindTypeControls(s.node, onChange);
+  bindTypeControls(s.node);
   return s;
 }

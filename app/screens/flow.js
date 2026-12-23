@@ -11,7 +11,7 @@
  */
 
 import Storage from '../storage.js';
-import { el, esc, br, setTheme, topRow, bindHelp, helpButton, autoGrow, autoSave, openTypeSheet, toast, phase } from '../ui.js';
+import { el, esc, br, setTheme, topRow, bindHelp, helpButton, autoGrow, autoSave, openTypeSheet, translationToggle, toast, phase } from '../ui.js';
 import { getDay, getGuide, getJohn, JOHN_LAST, morningVerses, noonVerses, keptVerse, keyVerse, placeName, getNextActiveDay } from '../content.js';
 import { completeSession, undoSession, doneCount, isToday } from '../session-complete.js';
 import { formatKoreanShortTime, getCurrentSessionType } from '../time.js';
@@ -54,13 +54,35 @@ export default async function renderFlow({ navigateTo, replaceTo, params }) {
 // ------------------------------------------------------------
 // 화면 틀
 // ------------------------------------------------------------
-function frame(c, { title, main, cta, note = null, type = false, help = '', line = false, before = '' }) {
+// 번역을 바꾼 뒤 읽던 절로 돌아가기 — 두 번역은 절의 차례가 같으므로 몇 번째 절인지로 찾음
+let place = null;
+function markPlace(s) {
+  const line = s.querySelector('.flow-top').getBoundingClientRect().bottom;
+  const all = [...s.querySelectorAll('.verses .v')];
+  const i = window.scrollY < 8 ? -1 : all.findIndex(v => v.getBoundingClientRect().bottom > line + 4);
+  if (i < 0) return { i };
+  const r = all[i].getBoundingClientRect();
+  return { i, gap: r.top - line, part: r.top < line ? (line - r.top) / r.height : null };
+}
+function backToPlace(s, p) {
+  const v = p.i < 0 ? null : s.querySelectorAll('.verses .v')[p.i];
+  if (v) {
+    const line = s.querySelector('.flow-top').getBoundingClientRect().height;
+    const r = v.getBoundingClientRect();
+    window.scrollTo(0, window.scrollY + r.top - line - (p.part === null ? p.gap : -p.part * r.height));
+  }
+  const b = s.querySelector('.tr [aria-pressed="true"]');
+  if (b) b.focus({ preventScroll: true });
+}
+
+/** verse: 말씀을 읽는 화면 — 맨 위에 번역 단추가 나옴. type: '가'(글자 크기)가 나옴 */
+function frame(c, { title, main, cta, note = null, verse = false, type = verse, help = '', line = false, before = '' }) {
   setTheme(c.type === 'evening' ? 'nightpaper' : 'paper');
   const i = c.steps.indexOf(c.step), n = c.steps.length;
   const left = 8 + (84 * i) / (n - 1);
   const s = el(`<div class="flow">
     <header class="flow-top">
-      ${topRow({ title: title || TITLES[c.step], left: 'close', leftLabel: '오늘 화면으로', right: helpButton(help) + (type ? '<button class="ib" id="open-type" aria-label="글자와 번역 바꾸기">가</button>' : '') })}
+      ${topRow({ title: title || TITLES[c.step], middle: verse ? translationToggle() : '', left: 'close', leftLabel: '오늘 화면으로', right: helpButton(help) + (type ? '<button class="ib" id="open-type" aria-label="글자 크기 바꾸기">가</button>' : '') })}
       <div class="steps" role="img" aria-label="${n}단계 가운데 ${i + 1}단계"><i style="left: calc(${left}% - 15px)"></i></div>
     </header>
     <main class="flow-main">${main}</main>
@@ -69,10 +91,15 @@ function frame(c, { title, main, cta, note = null, type = false, help = '', line
   s.querySelector('[data-act="close"]').addEventListener('click', c.close);
   bindHelp(s);
   const t = s.querySelector('#open-type');
-  if (t) t.addEventListener('click', () => {
-    let changed = false;
-    openTypeSheet((what) => { if (what === 'translation') changed = true; }).onClose(() => { if (changed) c.again(); });
-  });
+  if (t) t.addEventListener('click', () => openTypeSheet({ translation: false }));
+  s.querySelectorAll('.tr [data-tr]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.tr === Storage.getTranslation()) return;
+    Storage.setTranslation(b.dataset.tr);
+    s.querySelectorAll('.tr [data-tr]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    place = markPlace(s);
+    c.again();
+  }));
+  s.afterMount = () => { if (place) backToPlace(s, place); place = null; };
   const u = s.querySelector('#undo-done');
   if (u) u.addEventListener('click', () => {
     undoSession(c.type, c.lessonId, c.dayIndex);
@@ -101,7 +128,7 @@ function renderMorningRead(c) {
     : (single ? '말씀을 담았어요. 낮에 다시 보여 드릴게요.' : `${kept}절을 담았어요. 낮에 다시 보여 드릴게요.`));
   const s = frame(c, {
     main: `${doneRow(c)}<div class="verses"><h1 class="verses-ref">${esc(c.day.verseRef)}</h1>${verses.map(v => verseBtn(v, v.n === kept)).join('')}</div>`,
-    cta: '다 읽었어요', note: noteText(), type: true, help: 'keep', line: true,
+    cta: '다 읽었어요', note: noteText(), verse: true, help: 'keep', line: true,
   });
   s.querySelectorAll('.v').forEach(b => b.addEventListener('click', () => {
     const n = +b.dataset.v;
@@ -133,7 +160,7 @@ function renderNoonRead(c) {
   } else {
     main = `${doneRow(c)}<section>${verse}</section><p class="serif" style="margin-top:36px">${br(c.guide.noon || '')}</p>`;
   }
-  const s = frame(c, { title: list ? '낮 읽기' : '낮 말씀', main, note, cta: list ? '다 읽었어요' : '머물기', type: true, help: 'keep', line: true });
+  const s = frame(c, { title: list ? '낮 읽기' : '낮 말씀', main, note, cta: list ? '다 읽었어요' : '머물기', verse: true, help: 'keep', line: true });
   s.querySelector('#btn-next').addEventListener('click', c.next);
   return s;
 }
@@ -157,7 +184,7 @@ async function renderJohn(c) {
     const s = frame(c, {
       title: '저녁 읽기', main: `${doneRow(c)}<div class="verses">${parts.join('<div style="height:20px"></div>')}</div>
         <button class="btn-text" id="read-more" style="margin-left:30px">이어서 더 읽기</button>`,
-      cta: '다음', note: '이날 저녁에 읽은 데까지입니다.', type: true, help: 'evening', line: true,
+      cta: '다음', note: '이날 저녁에 읽은 데까지입니다.', verse: true, help: 'evening', line: true,
     });
     s.querySelector('#read-more').addEventListener('click', () => { moreFor = key; c.again(); });
     s.querySelector('#btn-next').addEventListener('click', c.next);
@@ -197,7 +224,7 @@ async function renderJohn(c) {
     return { chapter, start, end };
   };
   const s = frame(c, {
-    title: '저녁 읽기', main: `${doneRow(c)}<div class="verses" id="john"></div>`, cta: '여기까지 읽었어요', type: true, help: 'evening', line: true,
+    title: '저녁 읽기', main: `${doneRow(c)}<div class="verses" id="john"></div>`, cta: '여기까지 읽었어요', verse: true, help: 'evening', line: true,
     before: `<div class="amounts" role="group" aria-label="읽을 분량">${Object.keys(SIZES).map(k => `<button data-size-min="${k}">${k}분</button>`).join('')}</div>`,
   });
   const box = s.querySelector('#john');

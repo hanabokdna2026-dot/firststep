@@ -64,6 +64,13 @@ a { color: inherit; }
 /* ---------- 위쪽 줄 ---------- */
 .top { display: grid; grid-template-columns: 88px minmax(0, 1fr) 88px; align-items: center; padding: calc(10px + var(--st)) 14px 0; }
 .top-title { text-align: center; font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 읽는 화면 — 가운데에 번역 단추 */
+.top.has-middle { grid-template-columns: 88px minmax(0, 1fr) 88px; }
+.tr { justify-self: center; display: flex; padding: 3px; border-radius: 13px; background: #E8EEF6; }
+.tr button { position: relative; height: 34px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--fg2); transition: background-color .18s ease, color .18s ease; }
+.tr button::after { content: ''; position: absolute; inset: -8px 0; }
+.tr button[aria-pressed="true"] { background: var(--fg); color: var(--paper); font-weight: 700; }
+html[data-theme="nightpaper"] .tr { background: #22335F; }
 .top-side { display: flex; }
 .top-right { justify-content: flex-end; }
 
@@ -461,6 +468,13 @@ html.no-scroll { overflow: hidden; }
 .mini-top { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; height: 46px; padding: 0 12px; }
 .mini-top em { font-style: normal; font-weight: 700; text-align: center; }
 .mini-top span { display: flex; }
+.mini-tr { justify-self: center; display: flex; position: relative; font-size: 11px; font-weight: 700; line-height: 22px; border-radius: 7px; background: #E8EEF6; }
+.mini-tr b { padding: 0 7px; border-radius: 7px; background: var(--ink); color: #fff; }
+.mini-tr i { padding: 0 7px; font-style: normal; color: var(--ink2); }
+.is-night .mini-tr { background: #22335F; }
+.is-night .mini-tr b { background: #EDF1FA; color: var(--ground); }
+.is-night .mini-tr i { color: #A9B8D6; }
+.mini-tr .mk { left: 50%; margin-left: -14px; top: -34px; padding: 0; background: var(--light); color: var(--ink); border-radius: 50%; }
 .mini-top span:last-child { justify-content: flex-end; }
 .ga { position: relative; font-size: 16px; font-weight: 700; display: flex; }
 .mini .mk { position: absolute; width: 28px; height: 28px; font-size: 15px; border: 2.5px solid var(--ink); }
@@ -506,7 +520,6 @@ html.no-scroll { overflow: hidden; }
 .demo-verses { margin: 14px 0 0; padding: 18px 16px 6px 10px; border-radius: 16px; background: #fff; }
 .demo-say { margin-top: 12px; text-align: center; min-height: 23px; }
 .live { position: relative; margin: 0 -10px; padding: 24px 18px; border-radius: 16px; background: #fff; border: 2.5px solid var(--ink); }
-.live-n { position: absolute; right: 16px; top: 16px; }
 .legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .legend div { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .legend .ph-line { fill: #fff; }
@@ -530,6 +543,7 @@ html.no-scroll { overflow: hidden; }
 
 /* ---------- 작은 휴대폰 ---------- */
 @media (max-width: 374px) {
+  .top.has-middle { grid-template-columns: 44px minmax(0, 1fr) 88px; padding-left: 8px; padding-right: 8px; }
   .band-m i, .band-e i { left: 78px; bottom: -40px; width: 84px; height: 84px; }
   .band-d i { left: 78px; width: 52px; height: 52px; top: calc(50% - 26px); }
   .band span { font-size: 28px; }
