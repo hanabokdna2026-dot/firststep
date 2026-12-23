@@ -1,7 +1,7 @@
 // 보안 규칙 시험 — 허용되어야 할 것과 막혀야 할 것을 하나씩 확인
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, writeBatch,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, writeBatch, orderBy, limit,
 } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
 
@@ -68,6 +68,59 @@ await deny('모임 밖 사람이 진행 보기', getDoc(doc(bob, 'groups/g1/memb
 await allow('본인 요약 읽기', getDoc(doc(alice, 'groups/g1/members/alice')));
 await allow('이끄미가 내보내기', deleteDoc(doc(leader, 'groups/g1/members/alice')));
 await deny('내보낸 뒤 요약 갱신으로 다시 들어오기', updateDoc(doc(alice, 'groups/g1/members/alice'), { day: 4, u: 3 }));
+
+
+console.log('이끄미의 글과 답장');
+await allow('은혜가 다시 들어오기', setDoc(doc(alice, 'groups/g1/members/alice'), summary({ code: 'ABC234', joinedAt: 'x', consentAt: 'x' })));
+const carol = db('carol');
+await allow('다른 따르미도 들어오기', setDoc(doc(carol, 'groups/g1/members/carol'), summary({ name: '루디아', code: 'ABC234', joinedAt: 'x', consentAt: 'x' })));
+const post = (extra = {}) => ({ text: '이번 주에는 시편을 읽습니다.', at: 10, name: '목자', uid: 'leader', ...extra });
+const w = writeBatch(leader);
+w.set(doc(leader, 'groups/g1/posts/p1'), post());
+w.update(doc(leader, 'groups/g1'), { lastPost: 10 });
+w.set(doc(leader, 'pushJobs/p1'), { gid: 'g1', uid: 'leader', at: 10 });
+await allow('이끄미가 글을 쓰고 알림을 부탁하기', w.commit());
+await deny('따르미가 글 쓰기', setDoc(doc(alice, 'groups/g1/posts/p2'), post({ uid: 'alice' })));
+await deny('너무 긴 글', setDoc(doc(leader, 'groups/g1/posts/p3'), post({ text: 'x'.repeat(2001) })));
+await deny('글에 정해지지 않은 칸', setDoc(doc(leader, 'groups/g1/posts/p3'), post({ html: '<b>' })));
+await deny('쓴 글을 몰래 고치기', updateDoc(doc(leader, 'groups/g1/posts/p1'), { text: '바꿈' }));
+await allow('따르미가 글 읽기', getDocs(query(collection(alice, 'groups/g1/posts'), orderBy('at', 'desc'), limit(20))));
+await deny('모임 밖 사람이 글 읽기', getDocs(collection(bob, 'groups/g1/posts')));
+await deny('모임 밖 사람이 글 하나 열기', getDoc(doc(bob, 'groups/g1/posts/p1')));
+await deny('따르미가 알림 부탁하기', setDoc(doc(alice, 'pushJobs/p1x'), { gid: 'g1', uid: 'alice', at: 10 }));
+await deny('글 없이 알림만 부탁하기', setDoc(doc(leader, 'pushJobs/none'), { gid: 'g1', uid: 'leader', at: 10 }));
+await deny('알림 부탁 읽기', getDoc(doc(leader, 'pushJobs/p1')));
+
+const reply = (extra = {}) => ({ member: 'alice', from: 'member', name: '은혜', text: '107절을 담았어요.', at: 20, ...extra });
+const r1 = writeBatch(alice);
+r1.set(doc(alice, 'groups/g1/posts/p1/replies/r1'), reply());
+r1.update(doc(alice, 'groups/g1/members/alice'), { lr: 20 });
+await allow('따르미가 답장하기', r1.commit());
+await deny('남의 이름으로 답장하기', setDoc(doc(carol, 'groups/g1/posts/p1/replies/r9'), reply({ member: 'alice' })));
+await deny('따르미가 이끄미인 척하기', setDoc(doc(alice, 'groups/g1/posts/p1/replies/r9'), reply({ from: 'leader' })));
+await deny('모임 밖 사람이 답장하기', setDoc(doc(bob, 'groups/g1/posts/p1/replies/r9'), reply({ member: 'bob' })));
+await deny('없는 글에 답장하기', setDoc(doc(alice, 'groups/g1/posts/zzz/replies/r9'), reply()));
+await allow('이끄미가 답장 모두 읽기', getDocs(collection(leader, 'groups/g1/posts/p1/replies')));
+await allow('자기 답장 읽기', getDocs(query(collection(alice, 'groups/g1/posts/p1/replies'), where('member', '==', 'alice'))));
+await deny('다른 따르미의 답장 읽기', getDoc(doc(carol, 'groups/g1/posts/p1/replies/r1')));
+await deny('다른 따르미의 답장 찾기', getDocs(query(collection(carol, 'groups/g1/posts/p1/replies'), where('member', '==', 'alice'))));
+await deny('따르미가 답장 모두 보기', getDocs(collection(carol, 'groups/g1/posts/p1/replies')));
+await deny('모임 밖 사람이 답장 읽기', getDoc(doc(bob, 'groups/g1/posts/p1/replies/r1')));
+const r2 = writeBatch(leader);
+r2.set(doc(leader, 'groups/g1/posts/p1/replies/r2'), reply({ from: 'leader', name: '목자', text: '화요일에 더 들려주세요.', at: 30 }));
+r2.update(doc(leader, 'groups/g1/members/alice'), { la: 30 });
+await allow('이끄미가 그 따르미에게 답하기', r2.commit());
+await deny('이끄미가 따르미의 진도를 고치기', updateDoc(doc(leader, 'groups/g1/members/alice'), { lesson: 9 }));
+await deny('다른 따르미가 이끄미의 대답 읽기', getDoc(doc(carol, 'groups/g1/posts/p1/replies/r2')));
+await allow('이끄미가 최근 답장이 온 따르미 찾기', getDocs(query(collection(leader, 'groups/g1/members'), orderBy('lr', 'desc'), limit(1))));
+await deny('다른 따르미의 답장 지우기', deleteDoc(doc(carol, 'groups/g1/posts/p1/replies/r1')));
+await allow('자기 답장 지우기', deleteDoc(doc(alice, 'groups/g1/posts/p1/replies/r1')));
+await deny('따르미가 이끄미의 글 지우기', deleteDoc(doc(alice, 'groups/g1/posts/p1')));
+await allow('이끄미가 글 지우기', deleteDoc(doc(leader, 'groups/g1/posts/p1')));
+
+console.log('알림 주소');
+await allow('본인 알림 주소 적기', setDoc(doc(alice, 'users/alice/data/push'), { e: { 'tok:abc_1-2': 5 }, u: 5 }));
+await deny('이끄미가 따르미의 알림 주소 읽기', getDoc(doc(leader, 'users/alice/data/push')));
 
 console.log('알림 토큰 (기존 규칙)');
 const tok = 'tok_' + 'x'.repeat(40);

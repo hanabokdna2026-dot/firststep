@@ -1,12 +1,12 @@
 {
-  "name": "풍성한 삶으로 첫걸음",
+  "name": "풍성한 첫걸음",
   "short_name": "풍성한 첫걸음",
-  "description": "풍성한 삶으로 한 걸음씩 함께",
+  "description": "아침과 낮과 저녁, 하루 세 번 말씀 앞에 앉습니다.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F7F0E3",
-  "theme_color": "#F7F0E3",
+  "background_color": "#D8E9FA",
+  "theme_color": "#D8E9FA",
   "lang": "ko",
   "icons": [
     {

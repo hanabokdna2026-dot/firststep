@@ -2,75 +2,37 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#F7F0E3">
-  <meta name="description" content="풍성한 삶으로 한 걸음씩 함께">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#D8E9FA">
+  <meta name="description" content="아침과 낮과 저녁, 하루 세 번 말씀 앞에 앉습니다.">
+  <title>풍성한 첫걸음</title>
 
-  <!-- 캐시 방지 (개발 단계용) -->
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-
-  <!-- PWA manifest -->
   <link rel="manifest" href="manifest.json">
-
-  <!-- iOS PWA 설정 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="풍성한 첫걸음">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
   <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-
-  <!-- favicon -->
   <link rel="icon" type="image/x-icon" href="icons/favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 
-  <title>풍성한 삶으로 첫걸음</title>
-
-  <!-- 글꼴
-       본문: 리디바탕 (앱에 함께 담아 둠 — 오프라인에서도 보임)
-       제목·버튼·라벨: 본고딕 Noto Sans KR (구글 글꼴, 필요한 글자만 받아옴) -->
+  <link rel="preload" href="assets/fonts/FirststepSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/RIDIBatang.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <!-- 우리 CSS·JS는 매 방문마다 새로 받기 -->
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="app/main.js"></script>
   <script>
-    (function() {
-      var v = '?v=' + Date.now();
-
-      // CSS 동적 추가
-      var link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'css/styles.css' + v;
-      document.head.appendChild(link);
-
-      // app.js 진입
-      window.addEventListener('DOMContentLoaded', function() {
-        var script = document.createElement('script');
-        script.type = 'module';
-        script.src = 'js/app.js' + v;
-        document.body.appendChild(script);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('서비스 워커 등록 실패:', e); });
       });
-
-      // Service Worker 등록 (PWA 작동)
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('sw.js').catch(function(err) {
-            console.warn('Service Worker 등록 실패:', err);
-          });
-        });
-      }
-    })();
+    }
   </script>
 </head>
 <body>
-  <div id="app">
-    <!-- 화면이 동적으로 여기 렌더링됨 -->
-  </div>
+  <div id="app"></div>
 </body>
 </html>

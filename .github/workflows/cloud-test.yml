@@ -31,13 +31,13 @@ jobs:
 
       - name: 시험 도구 설치
         run: |
-          npm install --no-audit --no-fund firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10.13.2 playwright@1.49.1
+          npm install --no-audit --no-fund firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10.13.2 firebase-admin@12 playwright@1.49.1
           npx playwright install --with-deps chromium
 
       - name: 에뮬레이터에서 시험
         run: |
           cp ../../firestore.rules ../../firestore.indexes.json .
-          npx firebase emulators:exec --only auth,firestore --project demo-firststep "node rules.test.mjs && node e2e.mjs"
+          npx firebase emulators:exec --only auth,firestore --project demo-firststep "node rules.test.mjs && node letters.test.mjs && node e2e.mjs"
 
       - name: 화면 저장
         if: always()

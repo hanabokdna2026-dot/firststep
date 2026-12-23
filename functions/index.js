@@ -1,12 +1,13 @@
 /**
  * 풍성한 첫걸음 — 매일 약속 시간에 푸시 알림 발송
  *
- * 매 시간마다 실행되어, 그 자리에 약속 시간이 닿은 사용자들에게 푸시를 보냄.
- * 시간대(timezone)별로 자기 시간에 맞춰 발송.
+ * 1분마다 돌면서, 만날 시간이 된 사람들에게 알림을 보냄.
+ * 이끄미가 보낸 글 알림(letters.js)도 여기서 함께 처리함.
  */
 
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const admin = require('firebase-admin');
+const { sendLetterNotices } = require('./letters');
 
 admin.initializeApp();
 
@@ -15,19 +16,19 @@ admin.initializeApp();
 // ========================================
 const MESSAGES = {
   morning: [
-    { title: '아침이에요', body: '오늘 첫 자리에서 그분과 만나요.' },
-    { title: '좋은 아침이에요', body: '잠잠히 머물 시간이에요.' },
-    { title: '아침의 자리', body: '한 걸음씩 시작해 봐요.' },
+    { title: '아침 말씀', body: '오늘 읽을 말씀이 준비되어 있습니다.' },
+    { title: '아침 말씀', body: '하루를 시작하기 전에 잠깐 앉아 읽어 보세요.' },
+    { title: '아침 말씀', body: '마음에 남는 절을 하나 담아 두세요. 낮에 다시 보여 드릴게요.' },
   ],
   midday: [
-    { title: '낮의 자리', body: '말씀과 함께 잠시 쉬어가세요.' },
-    { title: '점심 무렵', body: '하루 가운데서 그분께 머물러요.' },
-    { title: '한낮의 만남', body: '오늘의 본문을 읽어볼 시간이에요.' },
+    { title: '낮 말씀', body: '아침에 담아 둔 말씀을 다시 읽을 시간입니다.' },
+    { title: '낮 말씀', body: '하던 일을 멈추고 1분만 앉아 보세요.' },
+    { title: '낮 말씀', body: '점심은 드셨어요? 말씀 한 구절도 함께 읽어 보세요.' },
   ],
   evening: [
-    { title: '저녁이 되었어요', body: '하루를 마치며 그분 앞에 서요.' },
-    { title: '하루를 돌아보며', body: '오늘 함께해 주셨음에 감사드려요.' },
-    { title: '저녁의 자리', body: '잠잠히 마무리해 봐요.' },
+    { title: '저녁 말씀', body: '오늘 하루는 어떠셨어요? 잠깐 돌아볼 시간입니다.' },
+    { title: '저녁 말씀', body: '주무시기 전에 말씀을 조금 읽어 보세요.' },
+    { title: '저녁 말씀', body: '오늘 못 읽으셨어도 괜찮습니다. 지금 한 구절만 읽어 보세요.' },
   ],
 };
 
@@ -50,6 +51,13 @@ exports.sendDailyReminders = onSchedule(
     console.log('sendDailyReminders 실행 시작:', new Date().toISOString());
     const db = admin.firestore();
     const messaging = admin.messaging();
+
+    // 이끄미가 보낸 글 알림 (있을 때만)
+    try {
+      await sendLetterNotices(db, messaging, () => admin.firestore.FieldValue.delete());
+    } catch (err) {
+      console.error('글 알림 처리 실패:', err);
+    }
 
     // 지금 cron 자리 — Asia/Seoul 짜임 (HH:MM)
     // 짚어둘 자리: 사용자 시간대가 다 다를 수 있는데, 우리 짜임은 거의 다 한국 자리.
