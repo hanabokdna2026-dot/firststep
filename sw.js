@@ -65,7 +65,7 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-const CACHE_VERSION = 'firststep-v40';
+const CACHE_VERSION = 'firststep-v41';
 const APP_SHELL = [
   './',
   './index.html',
