@@ -51,7 +51,7 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // 앱을 고칠 때마다 이 번호를 올림
-const CACHE_VERSION = 'firststep-v45';
+const CACHE_VERSION = 'firststep-v46';
 // 글꼴과 소리는 잘 바뀌지 않으니 따로 두고 번호가 올라가도 지우지 않음
 const MEDIA_CACHE = 'firststep-media-1';
 
