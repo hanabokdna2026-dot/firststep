@@ -14,7 +14,7 @@ import Storage from '../storage.js';
 import { el, esc, br, setTheme, topRow, bindHelp, helpButton, autoGrow, autoSave, openTypeSheet, toast, phase } from '../ui.js';
 import { getDay, getGuide, getJohn, JOHN_LAST, morningVerses, keptVerse, keyVerse, placeName, getNextActiveDay } from '../content.js';
 import { completeSession, undoSession, doneCount, isToday } from '../session-complete.js';
-import { formatKoreanShortTime } from '../time.js';
+import { formatKoreanShortTime, getCurrentSessionType } from '../time.js';
 import { getGroupId } from '../sync-meta.js';
 import renderStill from './still.js';
 
@@ -333,14 +333,15 @@ async function renderDone(c) {
   const today = isToday(c.lessonId, c.dayIndex);
   const kept = Storage.getKeep(c.lessonId, c.dayIndex);
   const single = !!c.day.verses;
+  const now = getCurrentSessionType();
   let title, text;
   if (c.type === 'morning') {
     title = '아침 말씀을 마쳤어요';
-    const at = formatKoreanShortTime(times.midday);
-    text = kept === null ? `낮에는 오늘의 말씀을\n한 번 더 읽습니다.` : `담아 두신 ${single ? '말씀은' : `${kept}절은`}\n${at}에 다시 보여 드릴게요.`;
+    const at = now === 'morning' ? `${formatKoreanShortTime(times.midday)}에` : '낮 말씀에서';
+    text = kept === null ? '낮에는 오늘의 말씀을\n한 번 더 읽습니다.' : `담아 두신 ${single ? '말씀은' : `${kept}절은`}\n${at} 다시 보여 드릴게요.`;
   } else if (c.type === 'midday') {
     title = '낮 말씀을 마쳤어요';
-    text = `남은 하루도 잘 보내세요.\n${formatKoreanShortTime(times.evening)}에 하루를 돌아봅니다.`;
+    text = now === 'evening' ? '이제 저녁 말씀을 읽고\n하루를 돌아볼 차례입니다.' : `남은 하루도 잘 보내세요.\n${formatKoreanShortTime(times.evening)}에 하루를 돌아봅니다.`;
   } else {
     title = '오늘 하루를 마쳤어요';
     const next = await getNextActiveDay(c.lessonId, c.dayIndex, Storage.getWeekPace());

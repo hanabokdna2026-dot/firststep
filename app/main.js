@@ -12,7 +12,7 @@
  */
 
 import Storage from './storage.js';
-import { applyTextSize } from './ui.js';
+import { applyTextSize, openSheet } from './ui.js';
 import { isLinked } from './sync-meta.js';
 
 const SCREENS = {
@@ -102,6 +102,8 @@ async function start() {
     } catch (e) { console.warn('시작할 때 맞추기 실패:', e); }
   }
 
+  // 예전 앱을 쓰던 분이 새 앱을 처음 여는지 (이 표시는 catch-up.js가 남김)
+  const cameFromOld = Storage.isOnboardingDone() && !localStorage.getItem('firststep-calendar-steps');
   if (Storage.isOnboardingDone()) {
     try { await (await import('./catch-up.js')).catchUpMissedDays(); } catch (e) { console.warn('날짜 맞추기 실패:', e); }
   }
@@ -112,7 +114,16 @@ async function start() {
   if (!window.location.hash || window.location.hash === '#') {
     history.replaceState(null, '', Storage.isOnboardingDone() ? '#home' : '#welcome');
   }
-  render();
+  await render();
+  if (cameFromOld && /^#home/.test(window.location.hash)) tellNew();
+}
+
+// 쓰던 분들께 한 번만
+function tellNew() {
+  const s = openSheet(`<h2 class="sheet-title">앱이 새로워졌습니다</h2>
+    <p class="sheet-text">적어 두신 글과 진도는 그대로 있습니다. 화면이 바뀌었고, 말씀 담기와 모임 글이 새로 생겼습니다. 바뀐 모습은 사용법에서 그림으로 보실 수 있습니다.</p>
+    <button class="btn" id="new-help">사용법 보기</button><button class="btn-text btn-wide" data-close>바로 시작하기</button>`, { label: '앱이 새로워졌습니다' });
+  s.$('#new-help').addEventListener('click', () => { s.close(); import('./help.js').then(h => h.openHelp()); });
 }
 
 start();

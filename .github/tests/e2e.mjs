@@ -285,10 +285,10 @@ try {
   console.log('9. 이끄미가 따르미들의 진행을 봄 (적은 글은 못 봄)');
   await open(C, '#group');
   await C.waitForSelector('.mem', { timeout: 15000 });
-  ok(!!await until(async () => { await open(C, '#group'); await C.waitForSelector('.mem'); const t = await text(C, 'main.gr-body'); return t.includes('루디아') && t.includes('은혜'); }, 20000, 1500), '두 사람이 보임');
+  ok(!!await until(async () => { await C.reload(); await C.waitForSelector('.mem'); const t = await text(C, 'main.gr-body'); return t.includes('루디아') && t.includes('은혜'); }, 20000, 1500), '두 사람이 보임');
   const board = await text(C, 'main.gr-body');
   ok(board.includes('4과 둘째 날') && board.includes('1과 첫째 날'), '저마다 어디쯤인지 보임', board.slice(0, 200));
-  ok(!!await until(async () => { await open(C, '#group'); await C.waitForSelector('.mem'); return C.$(`.mem:has-text("루디아") [data-day="${today}"][data-done="m"]`); }, 15000, 1500), '루디아가 오늘 아침을 한 것이 보임');
+  ok(!!await until(async () => { await C.reload(); await C.waitForSelector('.mem'); return C.$(`.mem:has-text("루디아") [data-day="${today}"][data-done="m"]`); }, 15000, 1500), '루디아가 오늘 아침을 한 것이 보임');
   ok(!(await C.content()).includes('비밀 기도'), '기도는 보이지 않음');
   const peek = await C.evaluate(async (uid) => {
     const { db, F } = await (await import('/app/firebase-core.js')).getDbKit();
@@ -361,6 +361,12 @@ try {
   await open(G, '#home');
   await G.waitForSelector('.home-place');
   ok((await text(G, '.home-place')).includes('1과 둘째 날'), '예전 앱에서 이미 넘어가 있던 사람은 한 칸 되돌림');
+  ok(!!await until(async () => (await G.$('.sheet')) && (await text(G, '.sheet')).includes('새로워졌습니다'), 5000), '쓰던 분들께 새로워졌다고 한 번 알림');
+  await G.click('.sheet [data-close]');
+  await G.reload();
+  await G.waitForSelector('.home-place');
+  await sleep(600);
+  ok(!(await G.$('.sheet')), '다음부터는 알리지 않음');
 
   console.log('12. 저녁 요한복음 — 읽은 데를 기억함');
   await G.evaluate(() => { localStorage.setItem('firststep:currentLesson', '4'); localStorage.setItem('firststep:currentDay', '1'); });

@@ -1,11 +1,11 @@
 /**
- * Firebase 자리 짜임
+ * Firebase 연결 정보
  *
  * Firebase Cloud Messaging (FCM) 으로 푸시 알림 받기 위한 설정.
  * GitHub Pages에서도 잘 작동하도록 CDN을 통해 Firebase SDK 로드.
  */
 
-// Firebase 자리 정보
+// 어느 프로젝트에 붙는지 (공개되어도 되는 값 — 지키는 일은 firestore.rules가 함)
 export const firebaseConfig = {
   apiKey: "AIzaSyCQenR46EhF8BCkGLZPZ6UOL1qruxZK6XM",
   authDomain: "firststep-app-73a1c.firebaseapp.com",
