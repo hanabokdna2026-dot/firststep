@@ -83,15 +83,26 @@ function parseRef(ref, count) {
   return { book: m[1], chapter: +m[2], numbers };
 }
 
-/** 아침 본문을 절마다 나눠 줌: [{ n, text }]. 1~3과는 한 구절이 한 덩어리. */
+/** 아침 본문을 절마다 나눠 줌: [{ n, text }]. 1~3과는 한두 절이 한 덩어리라 함께 담김 (parts에 절마다). */
 export function morningVerses(day, translation) {
   if (day.verses) {
     const r = parseRef(day.verseRef, 1);
-    return [{ n: r.numbers[0], text: day.verses[translation], single: true }];
+    const parts = [].concat(day.verses[translation]).map((text, i) => ({ n: r.numbers[i], text }));
+    return [{ n: r.numbers[0], text: parts.map(p => p.text).join(' '), single: true, parts }];
   }
   const list = day.passage[translation];
   const r = parseRef(day.verseRef, list.length);
   return list.map((text, i) => ({ n: r.numbers[i] || i + 1, text }));
+}
+
+/** 1~3과 낮에 읽는 단락을 절마다: [{ n, text, morning }]. morning은 아침에 읽은 절인지. 4과부터는 null. */
+export function noonVerses(day, translation) {
+  const m = day.midday;
+  if (!m.passage) return null;
+  const r = parseRef(m.passageRef, m.passage[translation].length);
+  const am = parseRef(day.verseRef, 1);
+  const same = am.book === r.book && am.chapter === r.chapter;
+  return m.passage[translation].map((text, i) => ({ n: r.numbers[i], text, morning: same && am.numbers.includes(r.numbers[i]) }));
 }
 
 /** 담은 절 — { ref, n, text } 또는 null */
@@ -112,12 +123,12 @@ export function keyVerse(day, translation) {
     const [short, rest] = day.midday.keyVerseRef.split(' ');
     return { ref: `${BOOKS[short] || short} ${rest}`, text: day.midday.keyVerse[translation] };
   }
-  return { ref: day.verseRef, text: day.verses[translation] };
+  return { ref: day.verseRef, text: [].concat(day.verses[translation]).join(' ') };
 }
 
 /** 첫 화면에 크게 보여 줄 한 구절 — 아침 본문 안에서 고름 */
 export function headlineVerse(day, translation) {
-  if (day.verses) return { ref: day.verseRef, text: day.verses[translation] };
+  if (day.verses) return { ref: day.verseRef, text: [].concat(day.verses[translation]).join(' ') };
   const [, rest] = (day.midday.keyVerseRef || '').split(' ');
   const [ch, n] = (rest || '').split(':').map(Number);
   const r = parseRef(day.verseRef, day.passage[translation].length);

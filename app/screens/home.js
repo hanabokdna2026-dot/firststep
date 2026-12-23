@@ -33,7 +33,7 @@ export default async function renderHome({ navigateTo, replaceTo, params }) {
   const kept = keptVerse(day, Storage.getKeep(lessonId, dayIndex), tr);
   const head = headlineVerse(day, tr);
   const noonVerse = kept || keyVerse(day, tr);
-  const hasPassage = !!day.midday.passageText;
+  const hasPassage = !!day.midday.passage;
   const john = lessonId >= 4;
 
   const LOOK = {

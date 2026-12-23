@@ -279,6 +279,10 @@ try {
   await F.waitForSelector('.home');
   await F.click('.home-times [data-t="midday"]');
   ok((await text(F, '.home-sub')).includes('아침에 담아 두신'), '낮에 담은 말씀이 나옴');
+  await open(F, '#read/midday/1/1');
+  await F.waitForSelector('.verses');
+  ok((await F.$$eval('.v-n', a => a.map(x => x.textContent).join())) === '14,15,16,17,18,19,20', '1과 낮 본문에 절 번호가 있음');
+  ok((await text(F, '.v.is-kept .v-n')) === '15', '아침에 담은 절이 그 안에서 노랗게 보임');
   const fUid = await uidOf(F);
   ok(!!await until(async () => entry(await remote(`users/${fUid}/data/rec-1`), 'keep:1:1') === '15'), '담은 말씀이 계정에 저장됨');
 

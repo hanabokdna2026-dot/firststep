@@ -12,7 +12,7 @@
 
 import Storage from '../storage.js';
 import { el, esc, br, setTheme, topRow, bindHelp, helpButton, autoGrow, autoSave, openTypeSheet, toast, phase } from '../ui.js';
-import { getDay, getGuide, getJohn, JOHN_LAST, morningVerses, keptVerse, keyVerse, placeName, getNextActiveDay } from '../content.js';
+import { getDay, getGuide, getJohn, JOHN_LAST, morningVerses, noonVerses, keptVerse, keyVerse, placeName, getNextActiveDay } from '../content.js';
 import { completeSession, undoSession, doneCount, isToday } from '../session-complete.js';
 import { formatKoreanShortTime, getCurrentSessionType } from '../time.js';
 import { getGroupId } from '../sync-meta.js';
@@ -84,11 +84,10 @@ function frame(c, { title, main, cta, note = null, type = false, help = '', line
 const doneRow = (c) => (Storage.isDaySessionDone(c.lessonId, c.dayIndex, c.type)
   ? '<div class="done-row"><span>마친 말씀입니다</span><button class="btn-text" id="undo-done">마침 표시 풀기</button></div>' : '');
 const verseBtn = (v, on, tap = true) => {
-  const inner = `${v.single ? '' : `<span class="v-n">${v.n}</span>`}<span class="v-t"><span>${esc(v.text)}</span></span>`;
+  const inner = (v.parts || [v]).map(p => `<span class="v-n">${p.n}</span><span class="v-t"><span>${esc(p.text)}</span></span>`).join('');
   return tap ? `<button class="v ${v.single ? 'v-single' : ''}" data-v="${v.n}" aria-pressed="${on}">${inner}</button>`
-    : `<div class="v ${v.single ? 'v-single' : ''}">${inner}</div>`;
+    : `<div class="v ${on ? 'is-kept' : ''}">${inner}</div>`;
 };
-const paras = (text) => text.split(/\n\s*\n/).map(p => `<p>${br(p.trim())}</p>`).join('');
 
 // ------------------------------------------------------------
 // 읽기
@@ -101,7 +100,7 @@ function renderMorningRead(c) {
     ? (single ? '마음에 담고 싶으면 말씀을 눌러 두세요.' : '마음에 남는 절을 눌러 담아 두세요.')
     : (single ? '말씀을 담았어요. 낮에 다시 보여 드릴게요.' : `${kept}절을 담았어요. 낮에 다시 보여 드릴게요.`));
   const s = frame(c, {
-    main: `${doneRow(c)}<div class="verses"><h1 class="verses-ref ${single ? 'is-left' : ''}">${esc(c.day.verseRef)}</h1>${verses.map(v => verseBtn(v, v.n === kept)).join('')}</div>`,
+    main: `${doneRow(c)}<div class="verses"><h1 class="verses-ref">${esc(c.day.verseRef)}</h1>${verses.map(v => verseBtn(v, v.n === kept)).join('')}</div>`,
     cta: '다 읽었어요', note: noteText(), type: true, help: 'keep', line: true,
   });
   s.querySelectorAll('.v').forEach(b => b.addEventListener('click', () => {
@@ -119,16 +118,22 @@ function renderNoonRead(c) {
   const tr = Storage.getTranslation();
   const kept = keptVerse(c.day, Storage.getKeep(c.lessonId, c.dayIndex), tr);
   const v = kept || keyVerse(c.day, tr);
-  const m = c.day.midday;
+  const list = noonVerses(c.day, tr);
   const verse = `<p class="kept-label">${kept ? '아침에 담은 말씀' : '오늘의 말씀'}</p>
     <p class="kept-text"><span>${esc(v.text)}</span></p><p class="tiny" style="margin-top:6px">${esc(v.ref)}</p>`;
-  const main = m.passageText
-    ? `${doneRow(c)}<p class="serif">${br(c.guide.noon || '')}</p>
-       <h1 class="verses-ref is-left" style="margin:30px 0 14px">${esc(m.passageRef)}</h1>
-       <div class="scripture">${paras(m.passageText[tr])}</div>
-       ${kept ? `<section class="kept">${verse}</section>` : ''}`
-    : `${doneRow(c)}<section>${verse}</section><p class="serif" style="margin-top:36px">${br(c.guide.noon || '')}</p>`;
-  const s = frame(c, { title: m.passageText ? '낮 읽기' : '낮 말씀', main, cta: m.passageText ? '다 읽었어요' : '머물기', type: true, help: 'keep', line: true });
+  let main, note = null;
+  if (list) {
+    // 아침에 담은 말씀이 이 단락 안에 있으면 그 절을 노랗게, 없으면 아래에 따로 보여 줌
+    const inside = !!kept && list.some(x => x.morning);
+    if (inside) note = '노란 절이 아침에 담은 말씀입니다.';
+    main = `${doneRow(c)}<p class="serif">${br(c.guide.noon || '')}</p>
+       <div class="verses" style="margin-top:30px"><h1 class="verses-ref">${esc(c.day.midday.passageRef)}</h1>
+       ${list.map(x => verseBtn(x, inside && x.morning, false)).join('')}</div>
+       ${kept && !inside ? `<section class="kept">${verse}</section>` : ''}`;
+  } else {
+    main = `${doneRow(c)}<section>${verse}</section><p class="serif" style="margin-top:36px">${br(c.guide.noon || '')}</p>`;
+  }
+  const s = frame(c, { title: list ? '낮 읽기' : '낮 말씀', main, note, cta: list ? '다 읽었어요' : '머물기', type: true, help: 'keep', line: true });
   s.querySelector('#btn-next').addEventListener('click', c.next);
   return s;
 }

@@ -143,10 +143,11 @@ html[data-theme="nightpaper"] .steps i { background: var(--moon); }
 .v-n { font-size: 13px; font-weight: 600; line-height: calc(var(--rs) * 1.8); color: var(--fg2); font-variant-numeric: tabular-nums; }
 .v-t { font-family: var(--serif); font-weight: 400; font-size: var(--rs); line-height: 1.8; letter-spacing: -0.01em; }
 .v-t > span { padding: 3px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .25s ease; }
-.v[aria-pressed="true"] .v-t > span { background: var(--keep); color: var(--ink); }
-.v[aria-pressed="true"] .v-n { color: var(--fg); }
-.v-single { grid-template-columns: minmax(0, 1fr); padding-left: 4px; }
-.v-single .v-t { font-size: calc(var(--rs) + 5px); line-height: 1.75; }
+.v[aria-pressed="true"] .v-t > span, .v.is-kept .v-t > span { background: var(--keep); color: var(--ink); }
+.v[aria-pressed="true"] .v-n, .v.is-kept .v-n { color: var(--fg); }
+.v-single { row-gap: 14px; }
+.v-single .v-t { font-size: calc(var(--rs) + 4px); line-height: 1.75; }
+.v-single .v-n { line-height: calc((var(--rs) + 4px) * 1.75); }
 .scripture { font-family: var(--serif); font-size: var(--rs); line-height: 1.85; letter-spacing: -0.01em; }
 .scripture p + p { margin-top: 18px; }
 .serif { font-family: var(--serif); font-size: calc(var(--rs) - 2px); font-weight: 400; line-height: 1.85; }
