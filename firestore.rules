@@ -8,7 +8,10 @@ rules_version = '2';
 //   users/{uid}/data/{docId}     — 진행 기록(progress)과 과별 기도 기록(rec-N). 본인만.
 //   groups/{gid}                 — 모임. 이끄미만 고치고 지움.
 //   groups/{gid}/members/{uid}   — 이끄미에게 보이는 진행 요약. 기도 내용 칸은 받지 않음.
+//   groups/{gid}/posts/{pid}     — 이끄미가 보낸 글. 모임 사람들이 읽음.
+//   .../posts/{pid}/replies/{rid} — 답장. 쓴 따르미와 이끄미만 읽음. 다른 따르미는 못 읽음.
 //   groupCodes/{code}            — 초대 코드 → 모임. 목록 보기는 막음.
+//   pushJobs/{pid}               — 글을 보냈다고 알려 달라는 부탁. 서버가 처리하고 지움.
 //   서버(Cloud Functions)는 Admin SDK를 쓰므로 이 규칙을 거치지 않음.
 //
 // 원칙:
@@ -31,6 +34,9 @@ service cloud.firestore {
     }
     function isLeaderOf(gid) {
       return signedIn() && get(groupPath(gid)).data.leaderUid == request.auth.uid;
+    }
+    function isMemberOf(gid) {
+      return signedIn() && exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.auth.uid));
     }
 
     // ------------------------------------------------------------
@@ -69,7 +75,7 @@ service cloud.firestore {
       match /data/{docId} {
         allow read, delete: if isMe(uid);
         allow create, update: if isMe(uid)
-          && (docId == 'progress' || docId.matches('rec-[0-9]{1,2}'))
+          && (docId == 'progress' || docId == 'push' || docId.matches('rec-[0-9]{1,2}'))
           && request.resource.data.keys().hasOnly(['e', 'u'])
           && request.resource.data.e is map
           && request.resource.data.u is int;
@@ -80,7 +86,8 @@ service cloud.firestore {
     // 모임
     // ------------------------------------------------------------
     function validGroup(d) {
-      return d.keys().hasOnly(['name', 'leaderUid', 'leaderName', 'code', 'createdAt'])
+      return d.keys().hasOnly(['name', 'leaderUid', 'leaderName', 'code', 'createdAt', 'lastPost'])
+        && (!('lastPost' in d) || d.lastPost is int)
         && d.name is string && d.name.size() > 0 && d.name.size() <= 30
         && d.leaderName is string && d.leaderName.size() <= 20
         && d.code is string && d.code.size() == 6
@@ -101,12 +108,14 @@ service cloud.firestore {
       // 진행 요약 — 기도·묵상 내용이 들어갈 칸이 없음
       function validMember(d) {
         return d.keys().hasOnly(['name', 'lesson', 'day', 'place', 'lastActive', 'week', 'u',
-                                 'code', 'joinedAt', 'consentAt'])
+                                 'code', 'joinedAt', 'consentAt', 'lr', 'la'])
           && d.name is string && d.name.size() <= 20
           && d.lesson is int && d.day is int
           && d.place is string && d.place.size() <= 40
           && d.lastActive is string && d.lastActive.size() == 10
           && d.week is map && d.week.size() <= 7
+          && (!('lr' in d) || d.lr is int)
+          && (!('la' in d) || d.la is int)
           && d.u is int;
       }
 
@@ -119,12 +128,58 @@ service cloud.firestore {
           && request.resource.data.code == get(groupPath(gid)).data.code
           && validMember(request.resource.data);
         // 요약 갱신: 본인만, 코드는 그대로
-        allow update: if isMe(mid)
+        allow update: if (isMe(mid)
           && request.resource.data.code == resource.data.code
-          && validMember(request.resource.data);
+          && validMember(request.resource.data))
+          // 이끄미는 '대답한 시각' 한 칸만 고칠 수 있음 (따르미에게 노란 점을 보이려고)
+          || (isLeaderOf(gid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['la'])
+          && request.resource.data.la is int);
         // 나가기는 본인이, 내보내기는 이끄미가
         allow delete: if isMe(mid) || isLeaderOf(gid);
       }
+
+      // 이끄미의 글 — 모임 사람들이 읽고, 이끄미만 쓰고 지움
+      match /posts/{pid} {
+        allow read: if isLeaderOf(gid) || isMemberOf(gid);
+        allow create: if isLeaderOf(gid)
+          && request.resource.data.keys().hasOnly(['text', 'at', 'name', 'uid'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+          && request.resource.data.name is string && request.resource.data.name.size() <= 20
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.at is int;
+        allow update: if false;
+        allow delete: if isLeaderOf(gid);
+
+        // 답장 — member 칸에 적힌 따르미와 이끄미 두 사람만 봄
+        match /replies/{rid} {
+          allow read: if isLeaderOf(gid) || (signedIn() && resource.data.member == request.auth.uid);
+          allow create: if request.resource.data.keys().hasOnly(['member', 'from', 'name', 'text', 'at'])
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+            && request.resource.data.name is string && request.resource.data.name.size() <= 20
+            && request.resource.data.at is int
+            && exists(/databases/$(database)/documents/groups/$(gid)/posts/$(pid))
+            && ((request.resource.data.from == 'member'
+                  && request.resource.data.member == request.auth.uid && isMemberOf(gid))
+                || (request.resource.data.from == 'leader' && isLeaderOf(gid)
+                  && exists(/databases/$(database)/documents/groups/$(gid)/members/$(request.resource.data.member))));
+          allow update: if false;
+          allow delete: if isLeaderOf(gid) || (signedIn() && resource.data.member == request.auth.uid);
+        }
+      }
+    }
+
+    // 글 알림 부탁 — 이끄미가 글과 함께만 만들 수 있음. 읽기는 아무도 못 함.
+    match /pushJobs/{pid} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['gid', 'uid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at is int
+        && isLeaderOf(request.resource.data.gid)
+        && existsAfter(/databases/$(database)/documents/groups/$(request.resource.data.gid)/posts/$(pid));
+      allow read, update, delete: if false;
     }
 
     match /groupCodes/{code} {

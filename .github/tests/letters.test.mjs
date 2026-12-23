@@ -1,0 +1,32 @@
+// 글 알림 시험 — 서버 함수(functions/letters.js)를 가짜 우체부로 돌려 봄
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const admin = require('firebase-admin');
+const { sendLetterNotices } = require('../../functions/letters.js');
+admin.initializeApp({ projectId: 'demo-firststep' });
+const db = admin.firestore();
+let pass = 0, fail = 0;
+const ok = (c, n, d = '') => { if (c) { pass++; console.log('  ✓', n); } else { fail++; console.log('  ✗', n, d); } };
+
+console.log('글 알림');
+await db.doc('groups/n1').set({ name: '화요 소그룹', leaderUid: 'L', leaderName: '바울', code: 'NNN222', createdAt: 'x' });
+await db.doc('groups/n1/members/a').set({ name: '루디아' });
+await db.doc('groups/n1/members/b').set({ name: '디모데' });
+await db.doc('groups/n1/members/c').set({ name: '알림 끈 사람' });
+await db.doc('users/a/data/push').set({ e: { 'tok:a1': 1, 'tok:a2-old': 1 }, u: 1 });
+await db.doc('users/b/data/push').set({ e: { 'tok:b1': 1 }, u: 1 });
+await db.doc('users/z/data/push').set({ e: { 'tok:z1': 1 }, u: 1 });
+await db.doc('pushJobs/j1').set({ gid: 'n1', uid: 'L', at: Date.now() });
+await db.doc('pushJobs/old').set({ gid: 'n1', uid: 'L', at: Date.now() - 24 * 3600 * 1000 });
+const out = [];
+const messaging = { send: async (m) => { if (m.token === 'tok:a2-old') { const e = new Error('x'); e.code = 'messaging/registration-token-not-registered'; throw e; } out.push(m); } };
+const n = await sendLetterNotices(db, messaging, () => admin.firestore.FieldValue.delete());
+ok(n === 2 && out.map(m => m.token).sort().join() === 'tok:a1,tok:b1', '모임 사람에게만 한 번씩 감', JSON.stringify(out.map(m => m.token)));
+ok(out[0].data.title === '화요 소그룹' && out[0].data.body.includes('바울 이끄미') && out[0].data.kind === 'letter', '모임과 이끄미 이름이 들어감');
+ok(Object.values(out[0].data).every(v => typeof v === 'string'), '알림에 글자만 들어감');
+ok((await db.collection('pushJobs').get()).empty, '부탁은 처리하고 지움 (오래된 것은 보내지 않음)');
+const left = (await db.doc('users/a/data/push').get()).data().e;
+ok(left['tok:a1'] && !left['tok:a2-old'], '없어진 휴대폰 주소는 지움', JSON.stringify(left));
+ok(await sendLetterNotices(db, messaging, () => null) === 0, '다시 돌려도 또 보내지 않음');
+console.log(`\n글 알림 시험: 통과 ${pass}, 실패 ${fail}`);
+process.exit(fail ? 1 : 0);
