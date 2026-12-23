@@ -3,6 +3,7 @@ import Storage from '../storage.js';
 import { el, setTheme, topRow, toast, ask, helpButton, bindHelp } from '../ui.js';
 import { getTodayISO, formatKoreanTime } from '../time.js';
 import { isLinked } from '../sync-meta.js';
+import { markFresh } from '../catch-up.js';
 
 export default function renderTimes({ navigateTo, params }) {
   setTheme('paper');
@@ -61,6 +62,7 @@ export default function renderTimes({ navigateTo, params }) {
     if (Storage.isPushEnabled()) import('../push-notifications.js').then(p => p.updateMeetingTimes()).catch(() => {});
     if (inSettings) { toast('저장했습니다'); navigateTo('#settings'); return; }
     Storage.setOnboardingDone();
+    markFresh();   // 처음부터 새 앱으로 시작한 분
     if (!Storage.getLastAdvanceDate()) Storage.setLastAdvanceDate(getTodayISO());
     navigateTo('#home');
   });

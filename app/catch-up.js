@@ -12,6 +12,8 @@ import { getTodayISO } from './time.js';
 import { getNextActiveDay, getPreviousActiveDay } from './content.js';
 
 const FIX_KEY = 'firststep-calendar-steps';
+export const isFresh = () => !!localStorage.getItem(FIX_KEY);
+export const markFresh = () => { try { localStorage.setItem(FIX_KEY, '1'); } catch (e) { /* 무시 */ } };
 
 export async function catchUpMissedDays() {
   const today = getTodayISO();

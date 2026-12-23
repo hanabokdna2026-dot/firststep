@@ -103,9 +103,10 @@ async function start() {
   }
 
   // 예전 앱을 쓰던 분이 새 앱을 처음 여는지 (이 표시는 catch-up.js가 남김)
-  const cameFromOld = Storage.isOnboardingDone() && !localStorage.getItem('firststep-calendar-steps');
+  const { catchUpMissedDays, isFresh } = await import('./catch-up.js');
+  const cameFromOld = Storage.isOnboardingDone() && !isFresh();
   if (Storage.isOnboardingDone()) {
-    try { await (await import('./catch-up.js')).catchUpMissedDays(); } catch (e) { console.warn('날짜 맞추기 실패:', e); }
+    try { await catchUpMissedDays(); } catch (e) { console.warn('날짜 맞추기 실패:', e); }
   }
   if (Storage.isPushEnabled() && Storage.getPushToken()) {
     import('./push-notifications.js').then(p => p.updateMeetingTimes()).catch(() => {});
